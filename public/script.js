@@ -12,54 +12,55 @@ class Task {
 
 
 class TaskManager {
-    constructor() {
-        this.tasks = [];
+    constructor(){
+        this.taskList = document.getElementById('task-list');
+        this.loadTasks();
     }
 
-
-    addTask(description) {
-        const task = new Task(description);
-        this.tasks.push(task);
-        this.displayTasks();
+    async loadTasks(){
+        const response = await fetch('/tasks');
+        const tasks = await response.json();
+        this.render(tasks);
     }
 
-
-    removeTask(index) {
-        this.tasks.splice(index, 1);
-        this.displayTasks();
+    async addTask(description){
+        await fetch('/tasks', {
+            method: 'POST',
+            headers: { 'Content-Type' : 'application/json' },
+            body: JSON.stringify({ description })
+        });
+        this.loadTasks();
     }
 
-
-    toggleTaskCompletion(index) {
-        this.tasks[index].toggleComplete();
-        this.displayTasks();
+    async removeTask(id){
+        await fetch(`/tasks/${id}`, { method: 'DELETE'});
+        this.loadTasks();
     }
 
+    async toggleTask(id){
+        await fetch(`/tasks/${id}/toggle`, { method: 'PATCH'});
+        this.loadTasks();
+    }
 
-    displayTasks() {
-        const taskList = document.getElementById('task-list');
-        taskList.innerHTML = '';
+    render(tasks){
+        this.taskList.innerHTML = '';
 
+        tasks.forEach(task => {
+            const li = document.createElement('li');
+            li.className = task.completed ? 'completed' : '';
 
-        this.tasks.forEach((task, index) => {
-            const taskItem = document.createElement('li');
-            taskItem.className = task.completed ? 'completed' : '';
+            const span = document.createElement('span');
+            span.textContent = task.description;
+            span.addEventListener('click', () => this.toggleTask(task.id));
 
+            const removeBtn = document.createElement('button');
+            removeBtn.className = 'remove-btn';
+            removeBtn.textContent = 'Remove';
+            removeBtn.addEventListener('click', () => this.removeTask(task.id));
 
-            const taskDescription = document.createElement('span');
-            taskDescription.textContent = task.description;
-            taskDescription.addEventListener('click', () => this.toggleTaskCompletion(index));
-
-
-            const removeButton = document.createElement('button');
-            removeButton.className = 'remove-btn';
-            removeButton.textContent = 'Remove';
-            removeButton.addEventListener('click', () => this.removeTask(index));
-
-
-            taskItem.appendChild(taskDescription);
-            taskItem.appendChild(removeButton);
-            taskList.appendChild(taskItem);
+            li.appendChild(span);
+            li.appendChild(removeBtn);
+            this.taskList.appendChild(li);
         });
     }
 }
